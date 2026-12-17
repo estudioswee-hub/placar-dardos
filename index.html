@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculadora de pontos</title>
+<meta name="claude:search" content="Placar de dardos para o celular: escolha o jogador, toque nos números de 1 a 20 (ou bull 25 e 50), marque simples, duplo ou triplo, e os 3 dardos da vez vão somando sozinhos. Tabela de rodadas (7 por padrão, ajustável) com total automático, quem está ganhando e o otário que está perdendo. Visual preto e branco com destaque vermelho.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--soft:light-dark(#f1f1f1,#1c1c1c);--line:light-dark(#111,#e8e8e8);--mut:light-dark(#666,#9a9a9a);--red:#e4002b;--onred:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:14px 14px 40px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px;border-bottom:4px solid var(--line);padding-bottom:10px}
+h1{font:36px/1.05 "Archivo Black",sans-serif;margin:0}
+.meta{color:var(--mut);font-size:14px}
+button{font:inherit;color:inherit;background:var(--soft);border:2px solid var(--line);border-radius:10px;min-height:48px;padding:0 10px;cursor:pointer;font-weight:800}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.35;cursor:default}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:14px}
+@media(min-width:860px){.grid{grid-template-columns:minmax(0,400px) minmax(0,1fr)}}
+.pad{border:3px solid var(--line);border-radius:14px;padding:12px}
+.who{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.who button{flex:none;min-width:84px}
+.who button.on{background:var(--ink);color:var(--bg)}
+.turn{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 8px;padding:8px 10px;background:var(--soft);border-radius:10px}
+.turn .lbl{font-size:14px;color:var(--mut)}
+.turn .lbl b{display:block;color:var(--ink);font-size:17px}
+.turn .sum{font:40px/1 "Archivo Black",sans-serif}
+.darts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.dart{border:2px dashed var(--mut);border-radius:10px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:22px/1 "Archivo Black",sans-serif}
+.dart small{font:600 12px Archivo,sans-serif;color:var(--mut);margin-top:3px}
+.dart.full{border:2px solid var(--line)}
+.mult{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.mult button.on{background:var(--red);border-color:var(--red);color:var(--onred)}
+.nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.nums button{min-height:54px;font:22px "Archivo Black",sans-serif;padding:0}
+.extra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.extra button{font-size:15px}
+.act{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+.add{background:var(--ink);color:var(--bg);font-size:19px;min-height:58px;grid-column:1/-1}
+.hint{color:var(--mut);font-size:13px;margin:8px 0 0}
+.board{display:flex;flex-direction:column;gap:12px}
+.rnd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rnd strong{font:22px "Archivo Black",sans-serif}
+.rnd .sp{flex:1}
+.scroll{overflow-x:auto;border:3px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:8px 6px;text-align:center;white-space:nowrap}
+thead th{background:var(--ink);color:var(--bg);font-weight:800}
+thead th.curh{background:var(--red)}
+td.nm{text-align:start;font-weight:800;min-width:120px}
+td.nm input{width:100%;font:inherit;font-weight:800;color:inherit;background:transparent;border:0;padding:4px;font-size:16px}
+td.cur{background:var(--soft);outline:2px solid var(--red);outline-offset:-2px}
+td.tot{font:20px "Archivo Black",sans-serif}
+tr.lose td.tot{background:var(--red);color:var(--onred)}
+tr.turnrow td.nm{box-shadow:inset 6px 0 0 var(--red)}
+td small{display:block;color:var(--mut);font-size:11px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.box{border:3px solid var(--line);border-radius:14px;padding:12px 14px}
+.box.ot{border-width:5px}
+.box h2{margin:0;font-size:15px;font-weight:800}
+.box p{margin:2px 0 0;font:30px/1.1 "Archivo Black",sans-serif;overflow-wrap:anywhere}
+.box.ot p{color:var(--red)}
+.box span{color:var(--mut);font-size:14px}
+.cfg{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cfg label{display:flex;gap:6px;align-items:center;font-size:15px}
+.cfg input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+.cfg .sp{flex:1}
+.nr{display:flex;align-items:center;gap:6px;font-size:15px}
+.nr b{min-width:2ch;text-align:center;font:20px "Archivo Black",sans-serif}
+.nr button{min-width:48px}
+.end{border:5px solid var(--red);border-radius:14px;padding:12px 14px;font-weight:800;display:none}
+.end.show{display:block}
+dialog{border:3px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);max-width:340px}
+dialog::backdrop{background:#0008}
+dialog div{display:flex;gap:8px;margin-top:12px}
+dialog button{flex:1}
+dialog .danger{background:var(--red);color:var(--onred);border-color:var(--red)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Placar de dardos</h1>
+  <div class="meta" id="meta"></div>
+</header>
+
+<div class="grid">
+  <section class="pad" aria-label="Marcar dardos">
+    <div class="who" id="who"></div>
+    <div class="turn">
+      <span class="lbl" id="turnLbl"></span>
+      <span class="sum" id="sum">0</span>
+    </div>
+    <div class="darts" id="darts"></div>
+    <div class="mult" id="mult">
+      <button data-m="1">Simples</button>
+      <button data-m="2">Duplo ×2</button>
+      <button data-m="3">Triplo ×3</button>
+    </div>
+    <div class="nums" id="nums"></div>
+    <div class="extra" id="extra">
+      <button data-v="25" data-fix="1">Bull 25</button>
+      <button data-v="50" data-fix="1">Bull 50</button>
+      <button data-v="0" data-fix="1">Fora (0)</button>
+    </div>
+    <div class="act">
+      <button class="add" id="add">Acrescentar na rodada</button>
+      <button id="undo">Desfazer dardo</button>
+      <button id="next">Próximo jogador ↓</button>
+    </div>
+    <p class="hint">Toque no número onde o dardo caiu. Marque duplo ou triplo antes do número; depois de cada dardo volta para simples.</p>
+  </section>
+
+  <section class="board">
+    <div class="end" id="end"></div>
+    <div class="res">
+      <div class="box ot"><h2>O otário que está perdendo</h2><p id="loser">—</p><span id="loserPts"></span></div>
+      <div class="box"><h2>Quem está ganhando</h2><p id="leader">—</p><span id="leaderPts"></span></div>
+    </div>
+    <div class="rnd">
+      <button id="prevR" aria-label="Rodada anterior">←</button>
+      <strong id="rLabel">Rodada 1</strong>
+      <button id="nextR">Próxima rodada →</button>
+      <span class="sp"></span>
+      <button id="addP">+ Jogador</button>
+      <button id="delP">− Jogador</button>
+    </div>
+    <div class="scroll"><table id="tab"></table></div>
+    <p class="hint">Para cadastrar quem vai jogar, toque no nome na tabela e escreva. Toque numa casa da tabela para corrigir aquela rodada.</p>
+    <div class="cfg">
+      <span class="nr">Rodadas: <button id="rMinus" aria-label="Menos rodadas">−</button><b id="rCount">7</b><button id="rPlus" aria-label="Mais rodadas">+</button></span>
+      <label><input type="checkbox" id="lowWins"> Quem faz menos pontos ganha</label>
+      <span class="sp"></span>
+      <button id="newGame">Novo jogo</button>
+    </div>
+  </section>
+</div>
+</div>
+
+<dialog id="dlg">
+  <strong>Começar um jogo novo?</strong>
+  <p>Os pontos são apagados. Os nomes dos jogadores ficam.</p>
+  <div><button id="dNo">Cancelar</button><button class="danger" id="dYes">Apagar pontos</button></div>
+</dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const KEY='placar-dardos-v1',DARTS=3;
+const fresh=(names,rounds=7,low=false)=>({players:names.map(n=>({name:n})),scores:names.map(()=>[]),cur:0,round:0,rounds,mult:1,pend:[],lowWins:low,started:new Date().toISOString()});
+let S;
+
+function load(d){
+  if(d&&d.players&&d.pend){S=d;return}
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players&&s.pend){S=s;return}}catch(e){}
+  S=fresh(['Jogador 1','Jogador 2','Jogador 3','Jogador 4']);
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+window.claude?.hot?.snapshot?.(()=>S);
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sumD=a=>a.reduce((x,d)=>x+d.v,0);
+const cell=(p,r)=>S.scores[p][r]||null;
+const total=p=>S.scores[p].reduce((a,c)=>a+(c?sumD(c):0),0)+(p===S.cur?sumD(S.pend):0);
+const nm=p=>S.players[p].name.trim()||`Jogador ${p+1}`;
+const dLabel=d=>d.n===0?'Fora':d.n>=25?`Bull ${d.n}`:d.m===3?`T${d.n}`:d.m===2?`D${d.n}`:`${d.n}`;
+
+function standings(){
+  const t=S.players.map((_,i)=>({i,t:total(i)}));
+  const any=S.scores.some(r=>r.some(c=>c&&c.length))||S.pend.length;
+  if(!any||t.length<2)return null;
+  const best=S.lowWins?Math.min(...t.map(x=>x.t)):Math.max(...t.map(x=>x.t));
+  const worst=S.lowWins?Math.max(...t.map(x=>x.t)):Math.min(...t.map(x=>x.t));
+  return{best,worst,leaders:t.filter(x=>x.t===best),losers:t.filter(x=>x.t===worst),all:best===worst};
+}
+const finished=()=>S.players.every((_,p)=>S.scores[p].filter(c=>c).length>=S.rounds)&&!S.pend.length;
+
+function render(){
+  const d=new Date(S.started);
+  $('meta').textContent=`${d.toLocaleDateString('pt-BR')} · começou às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`;
+  $('who').innerHTML=S.players.map((p,i)=>`<button data-p="${i}" class="${i===S.cur?'on':''}">${esc(nm(i))}</button>`).join('');
+  $('turnLbl').innerHTML=`Rodada ${S.round+1} de ${S.rounds}<b>${esc(nm(S.cur))}</b>`;
+  $('sum').textContent=sumD(S.pend);
+  $('darts').innerHTML=Array.from({length:DARTS},(_,i)=>{const x=S.pend[i];return x?`<div class="dart full">${x.v}<small>${dLabel(x)}</small></div>`:`<div class="dart"><small>${i+1}º dardo</small></div>`}).join('');
+  document.querySelectorAll('#mult button').forEach(b=>b.classList.toggle('on',+b.dataset.m===S.mult));
+  const full=S.pend.length>=DARTS;
+  document.querySelectorAll('#nums button,#extra button').forEach(b=>b.disabled=full);
+  $('add').textContent=S.pend.length?`Acrescentar ${sumD(S.pend)} na rodada`:'Acrescentar na rodada';
+  $('add').disabled=!S.pend.length;
+  $('rLabel').textContent=`Rodada ${S.round+1}`;
+  $('rCount').textContent=S.rounds;
+  $('lowWins').checked=!!S.lowWins;
+
+  const R=Math.max(S.rounds,...S.scores.map(r=>r.length)),st=standings();
+  const loseSet=new Set(st&&!st.all?st.losers.map(x=>x.i):[]);
+  let h=`<thead><tr><th>Jogador</th>${Array.from({length:R},(_,r)=>`<th class="${r===S.round?'curh':''}">${r+1}ª</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
+  h+=S.players.map((p,i)=>`<tr class="${loseSet.has(i)?'lose':''} ${i===S.cur?'turnrow':''}"><td class="nm"><input id="name-${i}" data-n="${i}" value="${esc(p.name)}" aria-label="Nome do jogador ${i+1}"></td>${
+    Array.from({length:R},(_,r)=>{
+      let c=cell(i,r);const live=i===S.cur&&r===S.round&&S.pend.length;
+      if(live)c=(c||[]).concat(S.pend);
+      return`<td data-c="${i},${r}" class="${i===S.cur&&r===S.round?'cur':''}">${c?sumD(c):''}${c&&c.length?`<small>${c.map(dLabel).join(' + ')}</small>`:''}</td>`}).join('')
+  }<td class="tot">${total(i)}</td></tr>`).join('');
+  $('tab').innerHTML=h+'</tbody>';
+
+  if(!st){$('loser').textContent='—';$('loserPts').textContent='Ainda sem pontos';$('leader').textContent='—';$('leaderPts').textContent=''}
+  else if(st.all){$('loser').textContent='Empate geral';$('loserPts').textContent=`Todos com ${st.worst} pontos`;$('leader').textContent='Empate geral';$('leaderPts').textContent=''}
+  else{
+    $('loser').textContent=st.losers.map(x=>nm(x.i)).join(' e ');$('loserPts').textContent=`${st.worst} pontos`;
+    $('leader').textContent=st.leaders.map(x=>nm(x.i)).join(' e ');$('leaderPts').textContent=`${st.best} pontos`;
+  }
+  const fin=finished()&&st&&!st.all;
+  $('end').classList.toggle('show',!!fin);
+  if(fin)$('end').textContent=`Fim de jogo! ${st.leaders.map(x=>nm(x.i)).join(' e ')} ganhou com ${st.best}. O otário que perdeu: ${st.losers.map(x=>nm(x.i)).join(' e ')}, com ${st.worst}.`;
+  save();
+}
+
+function throwDart(n,fix){
+  if(S.pend.length>=DARTS)return;
+  const m=fix?1:S.mult;
+  S.pend.push({n,m,v:n*m});S.mult=1;render();
+}
+function stash(){ // guarda os dardos pendentes na casa atual
+  if(!S.pend.length)return;
+  const p=S.cur,r=S.round;
+  while(S.scores[p].length<=r)S.scores[p].push(null);
+  S.scores[p][r]=(S.scores[p][r]||[]).concat(S.pend);
+  S.pend=[];
+}
+function nextPlayer(){
+  stash();S.mult=1;
+  if(S.cur<S.players.length-1)S.cur++;
+  else{S.cur=0;if(S.round<S.rounds-1)S.round++}
+  reopen();render();
+}
+function reopen(){ // se a casa já tem dardos, abre para corrigir
+  const c=S.scores[S.cur][S.round];
+  if(c&&c.length){S.pend=c;S.scores[S.cur][S.round]=null}
+}
+function go(p,r){stash();S.cur=p;S.round=r;reopen();render()}
+
+function start(d){
+  load(d);
+  $('nums').innerHTML=Array.from({length:20},(_,i)=>`<button data-v="${i+1}">${i+1}</button>`).join('');
+  $('nums').onclick=e=>{const b=e.target.closest('button');if(b)throwDart(+b.dataset.v,false)};
+  $('extra').onclick=e=>{const b=e.target.closest('button');if(b)throwDart(+b.dataset.v,true)};
+  $('mult').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(m){S.mult=+m;render()}};
+  $('who').onclick=e=>{const p=e.target.closest('button')?.dataset.p;if(p!=null)go(+p,S.round)};
+  $('add').onclick=nextPlayer;
+  $('next').onclick=nextPlayer;
+  $('undo').onclick=()=>{if(S.pend.length){S.pend.pop();render()}};
+  $('prevR').onclick=()=>{if(S.round>0)go(S.cur,S.round-1)};
+  $('nextR').onclick=()=>{if(S.round>=S.rounds-1)S.rounds++;go(0,S.round+1)};
+  $('tab').onclick=e=>{const c=e.target.closest('td[data-c]');if(!c)return;const[p,r]=c.dataset.c.split(',').map(Number);go(p,r)};
+  $('tab').addEventListener('change',e=>{const i=e.target.dataset.n;if(i!=null){S.players[i].name=e.target.value;render()}});
+  $('addP').onclick=()=>{S.players.push({name:`Jogador ${S.players.length+1}`});S.scores.push([]);render()};
+  $('delP').onclick=()=>{if(S.players.length<=2)return;if(S.cur===S.players.length-1)S.pend=[];S.players.pop();S.scores.pop();if(S.cur>=S.players.length)S.cur=0;render()};
+  $('rPlus').onclick=()=>{S.rounds++;render()};
+  $('rMinus').onclick=()=>{if(S.rounds>1&&S.rounds-1>S.round&&S.scores.every(r=>!r[S.rounds-1])){S.rounds--;render()}};
+  $('lowWins').onchange=e=>{S.lowWins=e.target.checked;render()};
+  $('newGame').onclick=()=>{try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}};
+  $('dNo').onclick=()=>$('dlg').close();
+  $('dYes').onclick=()=>{S=fresh(S.players.map(p=>p.name),S.rounds,S.lowWins);$('dlg').close();render()};
+  render();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+}
+</script>
+</body>
+</html>
