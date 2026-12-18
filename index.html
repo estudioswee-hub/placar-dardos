@@ -320,6 +320,8 @@ function render(){
   const fin=finished()&&st&&!st.all;
   $('end').classList.toggle('show',!!fin);
   const hasPts=S.scores.some(r=>r.some(c=>c&&c.length));
+  const inRank=S.savedId&&H.games.some(g=>g.id===S.savedId);
+  if(S.savedId&&!inRank)S.savedId=null;
   $('saveG').disabled=!hasPts||!!S.savedId;
   $('saveG').textContent=S.savedId?'Partida salva no rank ✓':'Salvar partida no rank';
   $('rost').innerHTML=H.roster.map(n=>`<option value="${esc(n)}">`).join('');
@@ -408,6 +410,7 @@ async function pull(){
   const [js,ps]=await Promise.all([cloud('jogadores?select=nome&order=criado'),cloud('partidas?select=id,dados&order=criado')]);
   if(!js||!ps)return;
   const ids=new Set(ps.map(x=>x.id));
+  if(!H.synced){H.games.forEach(g=>g.pending=true);H.pendNames=[...H.roster];H.synced=true} // dados de antes do banco online
   const pend=H.games.filter(g=>g.pending&&!ids.has(g.id));
   const delQ=H.delQ||[];
   for(const id of delQ)await cloud(`partidas?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'});
