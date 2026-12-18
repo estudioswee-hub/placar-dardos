@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Calculadora de pontos</title>
-<meta name="claude:search" content="Placar de dardos para o celular, com cadastro de jogadores, rank de vitórias, otários e melhores partidas, e uma tela de chave de campeonato em eliminatórias (mata-mata) até a final: escolha o jogador, toque nos números de 1 a 20 (ou bull 25 e 50), marque simples, duplo ou triplo, e os 3 dardos da vez vão somando sozinhos. Tabela de rodadas (7 por padrão, ajustável) com total automático, quem está ganhando e o otário que está perdendo. Visual preto e branco com destaque vermelho.">
+<meta name="claude:search" content="Placar de dardos para o celular, com aba de regras oficiais (placa desenhada, valores, medidas), cadastro de jogadores, rank de vitórias, otários e melhores partidas, e uma tela de chave de campeonato em eliminatórias (mata-mata) até a final: escolha o jogador, toque nos números de 1 a 20 (ou bull 25 e 50), marque simples, duplo ou triplo, e os 3 dardos da vez vão somando sozinhos. Tabela de rodadas (7 por padrão, ajustável) com total automático, quem está ganhando e o otário que está perdendo. Visual preto e branco com destaque vermelho.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -119,6 +119,22 @@ textarea{width:100%;padding:10px;min-height:90px}
 h2.sec{margin:8px 0 0;font-size:22px}
 tr.first td{font-weight:800}
 .end button{margin-top:8px}
+.rg{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+@media(min-width:860px){.rg{grid-template-columns:minmax(0,440px) minmax(0,1fr)}}
+#board{width:100%;max-width:440px;height:auto;display:block;margin:0 auto}
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.val{border:2px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;gap:8px;align-items:center}
+.val i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}
+.val b{display:block;font:20px "Archivo Black",sans-serif}
+.val span{font-size:14px;color:var(--mut)}
+.rules{margin:0;padding-left:22px;display:grid;gap:8px;max-width:70ch}
+.rules b{font-weight:800}
+.meas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px}
+.meas div{border:3px solid var(--line);border-radius:12px;padding:10px 12px}
+.meas b{display:block;font:28px/1.1 "Archivo Black",sans-serif}
+.meas span{font-size:14px}
+.src{font-size:13px;color:var(--mut)}
+.src a{color:inherit}
 .end{border:5px solid var(--red);border-radius:14px;padding:12px 14px;font-weight:800;display:none}
 .end.show{display:block}
 dialog{border:3px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);max-width:340px}
@@ -132,7 +148,7 @@ dialog .danger{background:var(--red);color:var(--onred);border-color:var(--red)}
 <div class="wrap">
 <header>
   <h1>Placar de dardos</h1>
-  <nav class="tabs"><a href="#placar" id="tPlacar">Placar</a><a href="#chave" id="tChave">Chave</a><a href="#rank" id="tRank">Rank</a></nav>
+  <nav class="tabs"><a href="#placar" id="tPlacar">Placar</a><a href="#chave" id="tChave">Chave</a><a href="#rank" id="tRank">Rank</a><a href="#regras" id="tRegras">Regras</a></nav>
   <div class="meta" id="meta"></div>
 </header>
 
@@ -204,6 +220,48 @@ dialog .danger{background:var(--red);color:var(--onred);border-color:var(--red)}
   <div class="champ" id="champ" hidden><h2 style="margin:0;font-size:15px">Campeão</h2><p id="champN"></p><span class="meta" id="vice"></span></div>
   <div class="bk" id="bk"></div>
   <p class="hint" data-x>Toque no nome de quem ganhou cada partida para passar para a próxima fase. "Jogar no placar" abre a partida com os dois jogadores.</p>
+</section>
+
+<section id="vRegras" class="board" hidden style="margin-top:14px">
+  <h2 class="sec">Regras oficiais do dardo</h2>
+  <div class="rg">
+    <svg id="board" viewBox="-230 -230 460 460" role="img" aria-label="Placa de dardos oficial com os números de 1 a 20 e as áreas de simples, duplo, triplo e bull"></svg>
+    <div class="board">
+      <h3 style="margin:0;font-size:18px">Quanto vale cada área</h3>
+      <div class="vals">
+        <div class="val"><i style="background:#f3e9d2"></i><div><b>× 1</b><span>Simples: vale o número da fatia</span></div></div>
+        <div class="val"><i style="background:#e4002b"></i><div><b>× 2</b><span>Duplo: anel de fora</span></div></div>
+        <div class="val"><i style="background:#1d8a3e"></i><div><b>× 3</b><span>Triplo: anel do meio</span></div></div>
+        <div class="val"><i style="background:#1d8a3e"></i><div><b>25</b><span>Bull de fora (anel verde do centro)</span></div></div>
+        <div class="val"><i style="background:#e4002b"></i><div><b>50</b><span>Bull (miolo vermelho), conta como duplo 25</span></div></div>
+        <div class="val"><i style="background:#111"></i><div><b>0</b><span>Fora da área de pontos, ou dardo que caiu</span></div></div>
+      </div>
+      <p class="hint" style="margin:0">Maior vez possível: 3 dardos no triplo 20 = <b>180</b>. Maior dardo: triplo 20 = 60.</p>
+      <h3 style="margin:8px 0 0;font-size:18px">Medidas oficiais</h3>
+      <div class="meas">
+        <div><b>1,73 m</b><span>do chão até o centro do bull</span></div>
+        <div><b>2,37 m</b><span>da frente da placa até a linha de arremesso, medido no chão</span></div>
+        <div><b>2,93 m</b><span>em diagonal, do centro do bull até a linha no chão (para conferir)</span></div>
+        <div><b>45,1 cm</b><span>diâmetro da placa (área de pontos: 34 cm)</span></div>
+      </div>
+    </div>
+  </div>
+  <h3 style="margin:8px 0 0;font-size:18px">Como se joga</h3>
+  <ol class="rules">
+    <li><b>Quem começa:</b> cada jogador joga 1 dardo no bull. Quem chegar mais perto do centro começa. Se os dois caírem no mesmo bull (os dois no 50 ou os dois no 25), jogam de novo, invertendo a ordem.</li>
+    <li><b>Vez:</b> cada jogador joga <b>3 dardos</b> por vez, e depois passa para o próximo.</li>
+    <li><b>Linha:</b> o pé não pode pisar nem passar da linha de arremesso. Pode se inclinar para a frente, desde que os pés fiquem atrás dela.</li>
+    <li><b>Dardo que cai não conta:</b> só vale o dardo que continua na placa até o jogador ir retirar. Se bater e voltar, ou cair depois, vale 0 e não pode jogar de novo.</li>
+    <li><b>Dardo errado:</b> o dardo vale a área em que a ponta entrou. Se ficar em cima do arame, vale o lado onde a ponta está.</li>
+    <li><b>Conferir antes de tirar:</b> os pontos são marcados antes de retirar os dardos da placa. Depois de retirados, não se discute mais.</li>
+    <li><b>Dardo oficial:</b> no máximo 30,5 cm de comprimento e 50 g.</li>
+  </ol>
+  <h3 style="margin:8px 0 0;font-size:18px">O jogo oficial e o nosso</h3>
+  <ol class="rules">
+    <li><b>Oficial (501):</b> cada um começa com 501 pontos e vai descontando. Para fechar, precisa zerar exato, e o último dardo tem que ser num <b>duplo</b> ou no bull 50. Se passar do zero ou ficar em 1, a vez é anulada ("estourou").</li>
+    <li><b>Nosso (placar por rodadas):</b> 7 rodadas de 3 dardos, soma tudo e quem fizer mais ganha. Quem fizer menos é o otário.</li>
+  </ol>
+  <p class="src">Fontes: <a href="https://site.dartswdf.com/wp-content/uploads/2020/05/2018-02-28_WDF_Playing_and_Tournament_Rules_rev20.pdf">Regras da WDF (Federação Mundial de Dardos)</a> · <a href="https://dlgsc.wa.gov.au/sport-and-recreation/sports-dimensions-guide/darts">Guia de medidas de dardos</a></p>
 </section>
 
 <section id="vRank" class="board" hidden style="margin-top:14px">
@@ -455,8 +513,26 @@ function renderH(){
   save();
 }
 function ask(t,p,yes){$('d2t').textContent=t;$('d2p').textContent=p;$('d2Yes').onclick=()=>{$('dlg2').close();yes()};try{$('dlg2').showModal()}catch(e){$('dlg2').setAttribute('open','')}}
+// ---- placa ----
+function drawBoard(){
+  const N=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],r={db:12.7/2*1.15,ob:31.8/2*1.15,ti:99*1.15,to:107*1.15,di:162*1.15,do:170*1.15};
+  const pt=(rad,a)=>[rad*Math.sin(a),-rad*Math.cos(a)];
+  const seg=(r1,r2,a1,a2,f)=>{const[x1,y1]=pt(r2,a1),[x2,y2]=pt(r2,a2),[x3,y3]=pt(r1,a2),[x4,y4]=pt(r1,a1);return`<path d="M${x1} ${y1}A${r2} ${r2} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 0 0 ${x4} ${y4}Z" fill="${f}" stroke="#bbb" stroke-width=".6"/>`};
+  let g=`<circle r="228" fill="#111"/>`;
+  N.forEach((n,i)=>{const a1=(i-.5)*Math.PI/10,a2=(i+.5)*Math.PI/10,dark=i%2===0;
+    const sf=dark?'#111':'#f3e9d2',rf=dark?'#e4002b':'#1d8a3e';
+    g+=seg(r.ob,r.ti,a1,a2,sf)+seg(r.ti,r.to,a1,a2,rf)+seg(r.to,r.di,a1,a2,sf)+seg(r.di,r.do,a1,a2,rf);
+    const[x,y]=pt(r.do+18,i*Math.PI/10);g+=`<text x="${x}" y="${y}" fill="#fff" font-family="Archivo Black,sans-serif" font-size="19" text-anchor="middle" dominant-baseline="central">${n}</text>`});
+  g+=`<circle r="${r.ob}" fill="#1d8a3e" stroke="#bbb" stroke-width=".6"/><circle r="${r.db}" fill="#e4002b" stroke="#bbb" stroke-width=".6"/>`;
+  const lab=(x,y,tx,ty,t)=>`<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" stroke="#fff" stroke-width="1.5"/><rect x="${tx-30}" y="${ty-11}" width="60" height="22" rx="6" fill="#fff"/><text x="${tx}" y="${ty}" font-family="Archivo,sans-serif" font-weight="800" font-size="13" fill="#111" text-anchor="middle" dominant-baseline="central">${t}</text>`;
+  const A=Math.PI/10*2.5;const p1=pt((r.di+r.do)/2,A),p2=pt((r.ti+r.to)/2,A+.05),p3=pt((r.to+r.di)/2,A-.2);
+  g+=lab(p1[0],p1[1],195,-160,'Duplo ×2')+lab(p2[0],p2[1],180,-30,'Triplo ×3')+lab(p3[0],p3[1],-185,-40,'Simples');
+  g+=lab(0,0,-150,170,'Bull 50')+lab(r.ob*.8,r.ob*.6,150,170,'Bull 25');
+  $('board').innerHTML=g;
+}
 function view(){
-  const v=location.hash==='#chave'?'chave':location.hash==='#rank'?'rank':'placar';
+  const v=location.hash==='#chave'?'chave':location.hash==='#rank'?'rank':location.hash==='#regras'?'regras':'placar';
+  $('vRegras').hidden=v!=='regras';$('tRegras').classList.toggle('on',v==='regras');if(v==='regras'&&!$('board').firstChild)drawBoard();
   $('vPlacar').hidden=v!=='placar';$('vChave').hidden=v!=='chave';$('vRank').hidden=v!=='rank';
   $('tPlacar').classList.toggle('on',v==='placar');$('tChave').classList.toggle('on',v==='chave');$('tRank').classList.toggle('on',v==='rank');
   if(v==='chave')renderB();if(v==='rank'){renderH();pull()}
