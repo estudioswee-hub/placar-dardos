@@ -207,7 +207,7 @@ dialog .danger{background:var(--red);color:var(--onred);border-color:var(--red)}
 </section>
 
 <section id="vRank" class="board" hidden style="margin-top:14px">
-  <h2 class="sec">Rank</h2>
+  <div class="row"><h2 class="sec" style="flex:1">Rank</h2><span class="meta" id="sync"></span><button id="syncBtn">Atualizar</button></div>
   <div class="scroll"><table id="rankT"></table></div>
   <p class="hint">Ordem: mais vitórias, depois a melhor média por rodada. Só entram as partidas salvas no placar com "Salvar partida no rank".</p>
   <h2 class="sec">Melhores partidas</h2>
@@ -391,14 +391,45 @@ function renderB(){
 }
 // ---- rank ----
 const norm=n=>n.trim().replace(/\s+/g,' ');
-const addRoster=n=>{n=norm(n);if(n&&!H.roster.some(x=>x.toLowerCase()===n.toLowerCase()))H.roster.push(n)};
+const addRoster=n=>{n=norm(n);if(n&&!H.roster.some(x=>x.toLowerCase()===n.toLowerCase())){H.roster.push(n);(H.pendNames=H.pendNames||[]).push(n);cloud('jogadores',{method:'POST',body:JSON.stringify({nome:n}),headers:{Prefer:'resolution=ignore-duplicates'}})}};
+// ---- banco online (Supabase) ----
+const SB_URL='https://ipecmpjilsjslmwzzhwl.supabase.co',SB_KEY='sb_publishable_XyoOOZ5_0ftbL3csSeDG5Q_I_Qszcgm';
+let online=null;
+const setSync=t=>{const e=$('sync');if(e)e.textContent=t};
+async function cloud(path,o={}){
+  if(!SB_URL)return null;
+  try{const r=await fetch(`${SB_URL}/rest/v1/${path}`,{...o,headers:{apikey:SB_KEY,'Content-Type':'application/json',...(o.headers||{})}});
+    if(!r.ok)throw new Error(r.status);online=true;const t=await r.text();return t?JSON.parse(t):[]}
+  catch(e){online=false;setSync('Sem conexão com o banco: salvo neste aparelho, envia quando voltar.');return null}
+}
+async function pull(){
+  if(!SB_URL){setSync('Dados guardados neste aparelho.');return}
+  setSync('Atualizando…');
+  const [js,ps]=await Promise.all([cloud('jogadores?select=nome&order=criado'),cloud('partidas?select=id,dados&order=criado')]);
+  if(!js||!ps)return;
+  const ids=new Set(ps.map(x=>x.id));
+  const pend=H.games.filter(g=>g.pending&&!ids.has(g.id));
+  const delQ=H.delQ||[];
+  for(const id of delQ)await cloud(`partidas?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'});
+  H.delQ=[];
+  for(const g of pend){const{pending,...d}=g;if(await cloud('partidas',{method:'POST',body:JSON.stringify({id:g.id,dados:d}),headers:{Prefer:'resolution=merge-duplicates'}}))ids.add(g.id)}
+  const cloudGames=ps.filter(x=>!delQ.includes(x.id)).map(x=>x.dados);
+  H.games=[...cloudGames,...pend.filter(g=>!ids.has(g.id))].concat(pend.filter(g=>ids.has(g.id)).map(({pending,...d})=>d)).filter((g,i,a)=>a.findIndex(x=>x.id===g.id)===i).sort((a,b)=>a.id<b.id?-1:1);
+  const names=js.map(x=>x.nome);
+  H.roster.filter(n=>!names.some(x=>x.toLowerCase()===n.toLowerCase())&&H.pendNames?.includes(n)).forEach(n=>{names.push(n);cloud('jogadores',{method:'POST',body:JSON.stringify({nome:n}),headers:{Prefer:'resolution=ignore-duplicates'}})});
+  H.roster=names;H.pendNames=[];
+  H.sel=H.sel.filter(n=>names.includes(n));
+  setSync(`Online: todos veem o mesmo rank · ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`);
+  if(!$('vRank').hidden)renderH();else save();
+}
 const fmtD=iso=>{const d=new Date(iso);return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
 function saveGame(){
   stash();const st=standings();
   const g={id:Date.now().toString(36),date:S.started,rounds:S.rounds,lowWins:!!S.lowWins,
     players:S.players.map((_,i)=>({name:nm(i),total:total(i),turns:S.scores[i].filter(c=>c&&c.length).map(sumD)})),
     winners:st&&!st.all?st.leaders.map(x=>nm(x.i)):[],losers:st&&!st.all?st.losers.map(x=>nm(x.i)):[]};
-  H.games.push(g);g.players.forEach(p=>addRoster(p.name));S.savedId=g.id;reopen();render();
+  g.pending=true;H.games.push(g);g.players.forEach(p=>addRoster(p.name));S.savedId=g.id;reopen();render();
+  const{pending,...d}=g;cloud('partidas',{method:'POST',body:JSON.stringify({id:g.id,dados:d}),headers:{Prefer:'resolution=merge-duplicates'}}).then(r=>{if(r){delete g.pending;save()}});
 }
 function stats(){
   const m={};const get=n=>m[n.toLowerCase()]??={name:n,games:0,wins:0,ot:0,best:null,turns:0,pts:0,bestTurn:null};
@@ -425,7 +456,7 @@ function view(){
   const v=location.hash==='#chave'?'chave':location.hash==='#rank'?'rank':'placar';
   $('vPlacar').hidden=v!=='placar';$('vChave').hidden=v!=='chave';$('vRank').hidden=v!=='rank';
   $('tPlacar').classList.toggle('on',v==='placar');$('tChave').classList.toggle('on',v==='chave');$('tRank').classList.toggle('on',v==='rank');
-  if(v==='chave')renderB();if(v==='rank')renderH();
+  if(v==='chave')renderB();if(v==='rank'){renderH();pull()}
 }
 
 function start(d){
@@ -480,15 +511,17 @@ function start(d){
   $('newPBtn').onclick=addNew;$('newP').addEventListener('keydown',e=>{if(e.key==='Enter')addNew()});
   $('roster').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.s!=null){const n=H.roster[+b.dataset.s];H.sel=H.sel.includes(n)?H.sel.filter(x=>x!==n):[...H.sel,n];renderH()}
-    else if(b.dataset.rm!=null){const n=H.roster[+b.dataset.rm];ask(`Tirar ${n} do cadastro?`,'As partidas já salvas continuam no rank.',()=>{H.roster=H.roster.filter(x=>x!==n);H.sel=H.sel.filter(x=>x!==n);renderH()})}};
+    else if(b.dataset.rm!=null){const n=H.roster[+b.dataset.rm];ask(`Tirar ${n} do cadastro?`,'As partidas já salvas continuam no rank.',()=>{H.roster=H.roster.filter(x=>x!==n);H.sel=H.sel.filter(x=>x!==n);cloud(`jogadores?nome=eq.${encodeURIComponent(n)}`,{method:'DELETE'});renderH()})}};
   $('playSel').onclick=()=>{const go3=()=>{S=fresh([...H.sel],S.rounds,S.lowWins);H.sel=[];location.hash='#placar';render()};
     const has=S.scores.some(r=>r.some(c=>c&&c.length))&&!S.savedId;has?ask('Começar um jogo novo?','O jogo atual no placar não foi salvo no rank e será apagado.',go3):go3()};
-  $('hist').onclick=e=>{const id=e.target.closest('button[data-del]')?.dataset.del;if(id)ask('Apagar esta partida?','Ela sai do rank e das melhores partidas.',()=>{H.games=H.games.filter(g=>g.id!==id);renderH()})};
+  $('hist').onclick=e=>{const id=e.target.closest('button[data-del]')?.dataset.del;if(id)ask('Apagar esta partida?','Ela sai do rank e das melhores partidas.',()=>{H.games=H.games.filter(g=>g.id!==id);cloud(`partidas?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'}).then(r=>{if(!r){(H.delQ=H.delQ||[]).push(id);save()}});renderH()})};
   $('bkCopy').onclick=async()=>{const t=JSON.stringify(H);$('bkTxt').value=t;try{await navigator.clipboard.writeText(t);$('bkCopy').textContent='Copiado ✓'}catch(e){$('bkTxt').select();$('bkCopy').textContent='Selecione e copie o texto abaixo'}};
   $('bkLoad').onclick=()=>{let h;try{h=JSON.parse($('bkTxt').value)}catch(e){}if(!h||!Array.isArray(h.games)||!Array.isArray(h.roster)){$('bkTxt').value='';$('bkTxt').placeholder='Esse texto não é um backup válido.';return}
-    ask('Restaurar este backup?','O cadastro e as partidas deste aparelho serão trocados pelos do backup.',()=>{H={roster:h.roster.map(String),games:h.games,sel:[]};renderH()})};
+    ask('Restaurar este backup?','O cadastro e as partidas deste aparelho serão trocados pelos do backup.',()=>{H={roster:h.roster.map(String),games:h.games.map(g=>({...g,pending:true})),sel:[],pendNames:h.roster.map(String)};renderH();pull()})};
   addEventListener('hashchange',view);
-  render();view();
+  $('syncBtn').onclick=pull;
+  setInterval(()=>{if(!$('vRank').hidden&&!document.hidden)pull()},30000);
+  render();view();pull();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
 }
