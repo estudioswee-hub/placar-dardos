@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Calculadora de pontos</title>
-<meta name="claude:search" content="Placar de dardos para o celular: escolha o jogador, toque nos números de 1 a 20 (ou bull 25 e 50), marque simples, duplo ou triplo, e os 3 dardos da vez vão somando sozinhos. Tabela de rodadas (7 por padrão, ajustável) com total automático, quem está ganhando e o otário que está perdendo. Visual preto e branco com destaque vermelho.">
+<meta name="claude:search" content="Placar de dardos para o celular, com uma segunda tela de chave de campeonato em eliminatórias (mata-mata) até a final: escolha o jogador, toque nos números de 1 a 20 (ou bull 25 e 50), marque simples, duplo ou triplo, e os 3 dardos da vez vão somando sozinhos. Tabela de rodadas (7 por padrão, ajustável) com total automático, quem está ganhando e o otário que está perdendo. Visual preto e branco com destaque vermelho.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--soft:light-dark(#f1f1f1,#1c1c1c);--line:light-dark(#111,#e8e8e8);--mut:light-dark(#666,#9a9a9a);--red:#e4002b;--onred:#fff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1100px;margin:0 auto;padding:14px 14px 40px}
 header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px;border-bottom:4px solid var(--line);padding-bottom:10px}
@@ -73,6 +74,33 @@ td small{display:block;color:var(--mut);font-size:11px}
 .nr{display:flex;align-items:center;gap:6px;font-size:15px}
 .nr b{min-width:2ch;text-align:center;font:20px "Archivo Black",sans-serif}
 .nr button{min-width:48px}
+.tabs{display:flex;gap:6px}
+.tabs a{display:flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;font-weight:800}
+.tabs a.on{background:var(--ink);color:var(--bg)}
+button.dart{background:transparent;padding:0;font:22px/1 "Archivo Black",sans-serif}
+button.dart.full:hover small{color:var(--red)}
+td.nm .nmw{display:flex;align-items:center;gap:4px}
+td.nm .ord{min-height:40px;min-width:36px;padding:0;font-size:14px}
+.bk{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 12px}
+.col{flex:none;width:220px;display:flex;flex-direction:column;gap:8px}
+.cm{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
+.col h3{margin:0;font-size:15px;font-weight:800}
+.match{border:3px solid var(--line);border-radius:12px;overflow:hidden}
+.match button{display:block;width:100%;border:0;border-radius:0;text-align:start;background:transparent;min-height:46px;font-size:16px}
+.match button+button{border-top:1px solid var(--line)}
+.match button.win{background:var(--ink);color:var(--bg)}
+.match button.lost{color:var(--mut);text-decoration:line-through}
+.match button:disabled{opacity:1;color:var(--mut);font-weight:600}
+.match button.win:disabled{color:var(--bg);font-weight:800}
+.match .bye{display:block;padding:6px 10px;font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
+.match .play{font-size:13px;min-height:40px;text-align:center;border-top:1px solid var(--line);background:var(--soft)}
+.ent{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:6px}
+.ent div{display:flex;gap:4px}
+.ent input{flex:1;font:inherit;font-size:16px;font-weight:600;color:inherit;background:var(--soft);border:2px solid var(--line);border-radius:10px;padding:0 10px;min-height:48px}
+.ent button{min-width:48px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.champ{border:5px solid var(--red);border-radius:14px;padding:12px 14px}
+.champ p{margin:2px 0 0;font:34px/1.1 "Archivo Black",sans-serif;overflow-wrap:anywhere}
 .end{border:5px solid var(--red);border-radius:14px;padding:12px 14px;font-weight:800;display:none}
 .end.show{display:block}
 dialog{border:3px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);max-width:340px}
@@ -86,10 +114,11 @@ dialog .danger{background:var(--red);color:var(--onred);border-color:var(--red)}
 <div class="wrap">
 <header>
   <h1>Placar de dardos</h1>
+  <nav class="tabs"><a href="#placar" id="tPlacar">Placar</a><a href="#chave" id="tChave">Chave</a></nav>
   <div class="meta" id="meta"></div>
 </header>
 
-<div class="grid">
+<div class="grid" id="vPlacar">
   <section class="pad" aria-label="Marcar dardos">
     <div class="who" id="who"></div>
     <div class="turn">
@@ -113,7 +142,7 @@ dialog .danger{background:var(--red);color:var(--onred);border-color:var(--red)}
       <button id="undo">Desfazer dardo</button>
       <button id="next">Próximo jogador ↓</button>
     </div>
-    <p class="hint">Toque no número onde o dardo caiu. Marque duplo ou triplo antes do número; depois de cada dardo volta para simples.</p>
+    <p class="hint">Dardo caiu da placa? Toque nele lá em cima para tirar (pela regra, dardo que cai não conta). Toque no número onde o dardo acertou. Marque duplo ou triplo antes do número; depois de cada dardo volta para simples.</p>
   </section>
 
   <section class="board">
@@ -140,6 +169,22 @@ dialog .danger{background:var(--red);color:var(--onred);border-color:var(--red)}
     </div>
   </section>
 </div>
+
+<section id="vChave" class="board" hidden style="margin-top:14px">
+  <h2 style="margin:0;font-size:24px">Chave do campeonato</h2>
+  <div class="ent" id="ent"></div>
+  <div class="row">
+    <button id="eAdd">+ Nome</button>
+    <button id="eFrom">Puxar jogadores do placar</button>
+    <span class="sp" style="flex:1"></span>
+    <button id="bShuffle">Sortear e montar a chave</button>
+    <button id="bOrder">Montar na ordem da lista</button>
+  </div>
+  <p class="hint" id="bInfo">Cadastre os nomes e monte a chave. Se o número de jogadores não fechar (3, 5, 6, 7…), alguns passam direto para a próxima fase.</p>
+  <div class="champ" id="champ" hidden><h2 style="margin:0;font-size:15px">Campeão</h2><p id="champN"></p><span class="meta" id="vice"></span></div>
+  <div class="bk" id="bk"></div>
+  <p class="hint">Toque no nome de quem ganhou cada partida para passar para a próxima fase. "Jogar no placar" abre a partida com os dois jogadores.</p>
+</section>
 </div>
 
 <dialog id="dlg">
@@ -147,21 +192,33 @@ dialog .danger{background:var(--red);color:var(--onred);border-color:var(--red)}
   <p>Os pontos são apagados. Os nomes dos jogadores ficam.</p>
   <div><button id="dNo">Cancelar</button><button class="danger" id="dYes">Apagar pontos</button></div>
 </dialog>
+<dialog id="dlg2">
+  <strong id="d2t"></strong>
+  <p id="d2p"></p>
+  <div><button id="d2No">Cancelar</button><button class="danger" id="d2Yes">Confirmar</button></div>
+</dialog>
 
 <script>
 {
 const $=i=>document.getElementById(i);
 const KEY='placar-dardos-v1',DARTS=3;
 const fresh=(names,rounds=7,low=false)=>({players:names.map(n=>({name:n})),scores:names.map(()=>[]),cur:0,round:0,rounds,mult:1,pend:[],lowWins:low,started:new Date().toISOString()});
-let S;
-
+let S,B;
+const KEYB='placar-dardos-chave-v1';
+function loadB(d){
+  if(d&&d.names){B=d;return}
+  try{const b=JSON.parse(localStorage.getItem(KEYB));if(b&&b.names){B=b;return}}catch(e){}
+  B={names:['','','',''],slots:null,w:[]};
+}
 function load(d){
+  loadB(d&&d.B);
+  if(d&&d.S)d=d.S;
   if(d&&d.players&&d.pend){S=d;return}
   try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players&&s.pend){S=s;return}}catch(e){}
   S=fresh(['Jogador 1','Jogador 2','Jogador 3','Jogador 4']);
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-window.claude?.hot?.snapshot?.(()=>S);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEYB,JSON.stringify(B))}catch(e){}}
+window.claude?.hot?.snapshot?.(()=>({S,B}));
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sumD=a=>a.reduce((x,d)=>x+d.v,0);
@@ -186,7 +243,7 @@ function render(){
   $('who').innerHTML=S.players.map((p,i)=>`<button data-p="${i}" class="${i===S.cur?'on':''}">${esc(nm(i))}</button>`).join('');
   $('turnLbl').innerHTML=`Rodada ${S.round+1} de ${S.rounds}<b>${esc(nm(S.cur))}</b>`;
   $('sum').textContent=sumD(S.pend);
-  $('darts').innerHTML=Array.from({length:DARTS},(_,i)=>{const x=S.pend[i];return x?`<div class="dart full">${x.v}<small>${dLabel(x)}</small></div>`:`<div class="dart"><small>${i+1}º dardo</small></div>`}).join('');
+  $('darts').innerHTML=Array.from({length:DARTS},(_,i)=>{const x=S.pend[i];return x?`<button class="dart full" data-i="${i}" aria-label="Tirar dardo ${i+1}">${x.v}<small>${dLabel(x)} · tirar ✕</small></button>`:`<div class="dart"><small>${i+1}º dardo</small></div>`}).join('');
   document.querySelectorAll('#mult button').forEach(b=>b.classList.toggle('on',+b.dataset.m===S.mult));
   const full=S.pend.length>=DARTS;
   document.querySelectorAll('#nums button,#extra button').forEach(b=>b.disabled=full);
@@ -199,7 +256,7 @@ function render(){
   const R=Math.max(S.rounds,...S.scores.map(r=>r.length)),st=standings();
   const loseSet=new Set(st&&!st.all?st.losers.map(x=>x.i):[]);
   let h=`<thead><tr><th>Jogador</th>${Array.from({length:R},(_,r)=>`<th class="${r===S.round?'curh':''}">${r+1}ª</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
-  h+=S.players.map((p,i)=>`<tr class="${loseSet.has(i)?'lose':''} ${i===S.cur?'turnrow':''}"><td class="nm"><input id="name-${i}" data-n="${i}" value="${esc(p.name)}" aria-label="Nome do jogador ${i+1}"></td>${
+  h+=S.players.map((p,i)=>`<tr class="${loseSet.has(i)?'lose':''} ${i===S.cur?'turnrow':''}"><td class="nm"><div class="nmw"><button class="ord" data-up="${i}" aria-label="Subir" ${i===0?'disabled':''}>▲</button><button class="ord" data-dn="${i}" aria-label="Descer" ${i===S.players.length-1?'disabled':''}>▼</button><input id="name-${i}" data-n="${i}" value="${esc(p.name)}" aria-label="Nome do jogador ${i+1}"></div></td>${
     Array.from({length:R},(_,r)=>{
       let c=cell(i,r);const live=i===S.cur&&r===S.round&&S.pend.length;
       if(live)c=(c||[]).concat(S.pend);
@@ -243,6 +300,52 @@ function reopen(){ // se a casa já tem dardos, abre para corrigir
 }
 function go(p,r){stash();S.cur=p;S.round=r;reopen();render()}
 
+// ---- chave ----
+const rName=n=>n===1?'Final':n===2?'Semifinal':n===4?'Quartas de final':n===8?'Oitavas de final':`${n} partidas`;
+function build(shuffle){
+  let names=B.names.map(x=>x.trim()).filter(Boolean);
+  if(names.length<2){$('bInfo').textContent='Cadastre pelo menos 2 nomes para montar a chave.';return}
+  if(shuffle)for(let i=names.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[names[i],names[j]]=[names[j],names[i]]}
+  let size=2;while(size<names.length)size*=2;
+  const slots=[];for(let i=0;i<size/2;i++){slots.push(names[i]??null,names[size-1-i]??null)}
+  B.slots=slots;B.w=[];renderB();
+}
+function matches(){
+  if(!B.slots)return[];
+  const rounds=[];let prev=null;
+  for(let r=0;;r++){
+    const n=r===0?B.slots.length/2:prev.length/2;if(n<1)break;
+    const row=[];
+    for(let k=0;k<n;k++){
+      const a=r===0?B.slots[2*k]:prev[2*k].w,b=r===0?B.slots[2*k+1]:prev[2*k+1].w;
+      let w=(B.w[r]||[])[k]??null;
+      if(r===0&&a!=null&&b==null)w=a;
+      if(w!==a&&w!==b||w==null)w=(r===0&&b==null)?a:null;
+      row.push({a,b,w,bye:r===0&&b==null});
+    }
+    rounds.push(row);prev=row;
+  }
+  return rounds;
+}
+function renderB(){
+  $('ent').innerHTML=B.names.map((n,i)=>`<div><input id="ent-${i}" data-e="${i}" value="${esc(n)}" placeholder="Jogador ${i+1}" aria-label="Nome ${i+1}"><button data-x="${i}" aria-label="Tirar nome">✕</button></div>`).join('');
+  const R=matches();
+  $('bk').innerHTML=R.map((row,r)=>`<div class="col"><h3>${rName(row.length)}</h3><div class="cm">${row.map((m,k)=>{
+    const side=x=>x==null?`<button disabled>${r===0?'(passa direto)':'aguardando'}</button>`:`<button data-r="${r}" data-k="${k}" data-n="${esc(x)}" class="${m.w==null?'':m.w===x?'win':'lost'}" ${m.bye?'disabled':''}>${esc(x)}</button>`;
+    return`<div class="match">${side(m.a)}${m.bye?'<span class="bye">passa direto para a próxima fase</span>':side(m.b)}${m.a!=null&&m.b!=null&&m.w==null?`<button class="play" data-pa="${esc(m.a)}" data-pb="${esc(m.b)}">Jogar no placar</button>`:''}</div>`}).join('')}</div></div>`).join('');
+  const fin=R.length?R[R.length-1][0]:null;
+  $('champ').hidden=!(fin&&fin.w);
+  if(fin&&fin.w){$('champN').textContent=fin.w;$('vice').textContent=`Vice: ${fin.w===fin.a?fin.b:fin.a}`}
+  save();
+}
+function ask(t,p,yes){$('d2t').textContent=t;$('d2p').textContent=p;$('d2Yes').onclick=()=>{$('dlg2').close();yes()};try{$('dlg2').showModal()}catch(e){$('dlg2').setAttribute('open','')}}
+function view(){
+  const ch=location.hash==='#chave';
+  $('vPlacar').hidden=ch;$('vChave').hidden=!ch;
+  $('tPlacar').classList.toggle('on',!ch);$('tChave').classList.toggle('on',ch);
+  if(ch)renderB();
+}
+
 function start(d){
   load(d);
   $('nums').innerHTML=Array.from({length:20},(_,i)=>`<button data-v="${i+1}">${i+1}</button>`).join('');
@@ -255,6 +358,11 @@ function start(d){
   $('undo').onclick=()=>{if(S.pend.length){S.pend.pop();render()}};
   $('prevR').onclick=()=>{if(S.round>0)go(S.cur,S.round-1)};
   $('nextR').onclick=()=>{if(S.round>=S.rounds-1)S.rounds++;go(0,S.round+1)};
+  $('darts').onclick=e=>{const b=e.target.closest('button[data-i]');if(b){S.pend.splice(+b.dataset.i,1);render()}};
+  $('tab').addEventListener('click',e=>{const b=e.target.closest('button.ord');if(!b)return;e.stopPropagation();
+    const i=+(b.dataset.up??b.dataset.dn),j=b.dataset.up!=null?i-1:i+1;if(j<0||j>=S.players.length)return;
+    [S.players[i],S.players[j]]=[S.players[j],S.players[i]];[S.scores[i],S.scores[j]]=[S.scores[j],S.scores[i]];
+    if(S.cur===i)S.cur=j;else if(S.cur===j)S.cur=i;render()},true);
   $('tab').onclick=e=>{const c=e.target.closest('td[data-c]');if(!c)return;const[p,r]=c.dataset.c.split(',').map(Number);go(p,r)};
   $('tab').addEventListener('change',e=>{const i=e.target.dataset.n;if(i!=null){S.players[i].name=e.target.value;render()}});
   $('addP').onclick=()=>{S.players.push({name:`Jogador ${S.players.length+1}`});S.scores.push([]);render()};
@@ -265,7 +373,27 @@ function start(d){
   $('newGame').onclick=()=>{try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}};
   $('dNo').onclick=()=>$('dlg').close();
   $('dYes').onclick=()=>{S=fresh(S.players.map(p=>p.name),S.rounds,S.lowWins);$('dlg').close();render()};
-  render();
+  $('d2No').onclick=()=>$('dlg2').close();
+  $('ent').addEventListener('input',e=>{const i=e.target.dataset.e;if(i!=null){B.names[i]=e.target.value;save()}});
+  $('ent').onclick=e=>{const x=e.target.closest('button[data-x]')?.dataset.x;if(x!=null){B.names.splice(+x,1);if(!B.names.length)B.names.push('');renderB()}};
+  $('eAdd').onclick=()=>{B.names.push('');renderB();$(`ent-${B.names.length-1}`)?.focus()};
+  $('eFrom').onclick=()=>{B.names=S.players.map((_,i)=>nm(i));renderB()};
+  const rebuild=sh=>B.slots&&B.w.some(r=>r&&r.some(x=>x!=null))?ask('Montar a chave de novo?','Os resultados que já foram marcados na chave serão apagados.',()=>build(sh)):build(sh);
+  $('bShuffle').onclick=()=>rebuild(true);
+  $('bOrder').onclick=()=>rebuild(false);
+  $('bk').onclick=e=>{
+    const pl=e.target.closest('button.play');
+    if(pl){const go2=()=>{S=fresh([pl.dataset.pa,pl.dataset.pb],S.rounds,S.lowWins);location.hash='#placar';render()};
+      const has=S.scores.some(r=>r.some(c=>c&&c.length))||S.pend.length;
+      has?ask('Abrir esta partida no placar?','Os pontos do jogo atual no placar serão apagados.',go2):go2();return}
+    const b=e.target.closest('button[data-r]');if(!b)return;
+    const r=+b.dataset.r,k=+b.dataset.k,n=b.dataset.n;
+    (B.w[r]=B.w[r]||[])[k]=(B.w[r][k]===n)?null:n;
+    for(let rr=r+1,kk=k>>1;B.w[rr];rr++,kk>>=1)B.w[rr][kk]=null; // limpa o caminho à frente
+    renderB();
+  };
+  addEventListener('hashchange',view);
+  render();view();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
 }
